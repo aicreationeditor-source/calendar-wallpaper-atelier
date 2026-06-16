@@ -1,18 +1,24 @@
 <!DOCTYPE html>
+<!--
+  IdeA Index 캘린더 월페이퍼 공방
+  공개용 단일 HTML 버전입니다.
+  AI에는 배경의 분위기와 여백만 맡기고,
+  실제 날짜와 요일은 브라우저에서 직접 그립니다.
+-->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>IdeA Index 캘린더 공방</title>
+<title>IdeA Index 캘린더 월페이퍼 공방</title>
 <style>
   :root{
-    --paper:#EFF1EE;        /* cool porcelain studio surface */
-    --ink:#23262B;          /* soft charcoal */
-    --ink-soft:#6A7079;     /* muted slate */
-    --line:#D9DDD7;         /* hairline */
+    --paper:#EFF1EE;        /* 전체 배경: 차분한 스튜디오 톤 */
+    --ink:#23262B;          /* 기본 글자색 */
+    --ink-soft:#6A7079;     /* 보조 글자색 */
+    --line:#D9DDD7;         /* 카드와 버튼 경계선 */
     --card:#FFFFFF;
-    --accent:#C8895A;       /* breathes per mood */
-    --accent-tint:#F6E9D8;  /* soft surface tint per mood */
+    --accent:#C8895A;       /* 선택한 감성에 따라 바뀌는 포인트 컬러 */
+    --accent-tint:#F6E9D8;  /* 선택한 감성에 따라 바뀌는 연한 배경색 */
     --radius:18px;
     --font-ui:-apple-system,"Apple SD Gothic Neo","Pretendard",system-ui,"Segoe UI",Roboto,sans-serif;
     --font-mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
@@ -29,7 +35,7 @@
   }
   .wrap{max-width:640px;margin:0 auto;padding:26px 18px 64px;}
 
-  /* ---- header ---- */
+  /* ---- 상단 타이틀 ---- */
   .eyebrow{
     font-family:var(--font-mono);
     font-size:11px;letter-spacing:.28em;text-transform:uppercase;
@@ -48,14 +54,14 @@
   }
   .season .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);transition:background .5s ease;}
 
-  /* ---- section label ---- */
+  /* ---- 섹션 라벨 ---- */
   .lab{
     font-family:var(--font-mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;
     color:var(--ink-soft);margin:30px 0 11px;display:flex;align-items:center;gap:10px;
   }
   .lab::after{content:"";flex:1;height:1px;background:var(--line);}
 
-  /* ---- mood tabs ---- */
+  /* ---- 감성 선택 탭 ---- */
   .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none;}
   .tabs::-webkit-scrollbar{display:none;}
   .tab{
@@ -69,7 +75,7 @@
   .tab:hover{border-color:#C2C7C0;}
   .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;}
 
-  /* ---- preview ---- */
+  /* ---- 월페이퍼 미리보기 ---- */
   .stage{
     background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
     padding:16px;
@@ -86,7 +92,7 @@
   }
   #preview{display:block;max-width:100%;height:auto;max-height:54vh;border-radius:12px;}
 
-  /* ---- control rows ---- */
+  /* ---- 설정 컨트롤 ---- */
   .ctrl{margin-top:14px;}
   .ctrl-lab{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:7px;}
   .seg{display:flex;gap:6px;flex-wrap:wrap;}
@@ -135,7 +141,7 @@
     text-decoration:none;border-bottom:1px solid var(--accent);padding-bottom:1px;
   }
 
-  /* ---- prompt ---- */
+  /* ---- 배경 프롬프트 영역 ---- */
   .gen-btn{
     width:100%;cursor:pointer;border:none;border-radius:14px;padding:16px;
     background:var(--ink);color:#fff;font-family:var(--font-ui);font-size:15px;font-weight:700;
@@ -170,13 +176,13 @@
 <div class="wrap">
 
   <p class="eyebrow">Atelier · Calendar Wallpaper</p>
-  <h1>IdeA Index 캘린더 공방</h1>
+  <h1>IdeA Index 캘린더 월페이퍼 공방</h1>
   <div class="season"><span class="dot"></span><span id="seasonText">—</span></div>
 
   <div class="lab">감성 고르기</div>
   <div class="tabs" id="tabs"></div>
 
-  <div class="lab">미리보기 — 날짜는 코드가 정확하게</div>
+  <div class="lab">미리보기 — 날짜와 요일은 자동으로</div>
   <div class="stage">
     <div class="canvas-hold"><canvas id="preview" width="1080" height="1920"></canvas></div>
 
@@ -190,7 +196,7 @@
     </div>
 
     <div class="ctrl">
-      <div class="ctrl-lab">달력 위치 (배경 여백 자리)</div>
+      <div class="ctrl-lab">달력 위치 (배경 여백 기준)</div>
       <div class="seg" id="posSeg">
         <button data-v="bottom" class="on">하단</button>
         <button data-v="center">가운데</button>
@@ -249,47 +255,47 @@
     </div>
 
     <div class="ctrl">
-      <div class="ctrl-lab">배경 이미지 (AI로 뽑은 거 올리면 합쳐줌 · 없으면 감성 그라데이션)</div>
+      <div class="ctrl-lab">배경 이미지 (AI 생성 이미지와 합성 가능 · 없으면 감성 그라데이션)</div>
       <label class="file-btn" id="bgBtn" for="bgInput"><span class="bg-ic" data-ic="image" data-sz="18"></span><span class="bg-txt">배경 이미지 올리기</span></label>
       <input type="file" id="bgInput" accept="image/*">
     </div>
 
     <div class="exports">
       <button class="btn-out btn-ghost" id="expCal">달력만 PNG</button>
-      <button class="btn-out btn-fill" id="expFull">월페이퍼 저장</button>
+      <button class="btn-out btn-fill" id="expFull">월페이퍼 PNG</button>
     </div>
 
     <div id="exportResult">
-      <p class="hint">데스크탑은 아래 <b>이미지 저장</b> 버튼, 아이폰은 이미지를 <b>꾹 눌러서 사진에 저장</b>하면 돼.</p>
+      <p class="hint">PC에서는 아래 <b>이미지 저장</b> 버튼을, 아이폰에서는 이미지를 <b>길게 눌러 사진에 저장</b>해 주세요.</p>
       <img id="exportImg" alt="결과 미리보기">
       <a id="dlLink" download="wallpaper.png" href="#"><span data-ic="download" data-sz="15"></span>이미지 저장</a>
     </div>
   </div>
 
-  <div class="lab">배경 프롬프트 뽑기</div>
-  <button class="gen-btn" id="genBtn"><span data-ic="dices" data-sz="19"></span><span>프롬프트 뽑기</span></button>
+  <div class="lab">배경 프롬프트 만들기</div>
+  <button class="gen-btn" id="genBtn"><span data-ic="dices" data-sz="19"></span><span>프롬프트 생성</span></button>
 
   <div class="pbox">
     <div class="pbox-head"><span class="t">Prompt</span><button class="copy" id="copyP">복사</button></div>
-    <div class="ptext" id="promptText">위 버튼 눌러서 시작 — 지금 고른 감성 + 달/계절이 자동으로 들어가.</div>
+    <div class="ptext" id="promptText">위 버튼을 누르면 선택한 감성, 월, 계절을 반영한 배경 프롬프트가 생성돼요.</div>
   </div>
 
   <div class="pbox">
     <div class="pbox-head"><span class="t">한글 해석본</span><button class="copy" id="copyK">복사</button></div>
-    <div class="ptext" id="promptKoText">프롬프트 뽑으면 여기 한글 해석본이 같이 나와.</div>
+    <div class="ptext" id="promptKoText">프롬프트를 생성하면 한글 해석본이 함께 표시돼요.</div>
   </div>
 
   <div class="pbox">
-    <div class="pbox-head"><span class="t">Negative · 글자/숫자 그리지마</span><button class="copy" id="copyN">복사</button></div>
+    <div class="pbox-head"><span class="t">Negative · 문자 요소 제외</span><button class="copy" id="copyN">복사</button></div>
     <div class="ptext neg" id="negText">text, words, numbers, calendar grid, dates, watermark, clutter, low quality</div>
   </div>
 
-  <p class="foot">날짜·요일은 코드가 100% 정확하게 그려.<br>AI한텐 "여백 + 감성"만 시키고, 진짜 달력은 위에 얹는 방식.</p>
+  <p class="foot">날짜와 요일은 브라우저에서 직접 그려요.<br>AI에는 배경의 여백과 분위기만 맡기고, 달력은 코드로 깔끔하게 얹는 방식입니다.</p>
 
 </div>
 
 <script>
-/* ============================ DATA ============================ */
+/* ============================ 기본 데이터 ============================ */
 const MOODS = [
   { id:"cozy", name:"코지 아틀리에", icon:"flame",
     accent:"#C8895A", tint:"#F6E9D8", grad:["#F6E9D8","#E9C9A6","#D8A878"], darkBg:false,
@@ -355,7 +361,7 @@ const MOODS = [
     style:["watercolor illustration","loose hand-painted aesthetic"] },
 ];
 
-/* season by month (Korea / northern hemisphere) */
+/* 한국 기준 계절 표현 */
 function seasonOf(m){ // m 0-11
   if(m===11||m===0||m===1) return {key:"winter", ko:"겨울", phrase:["with soft falling snow","with delicate frost and winter stillness","with quiet snowfall"]};
   if(m>=2&&m<=4) return {key:"spring", ko:"봄", phrase:["with drifting cherry blossoms","with fresh spring greenery","with soft spring blooms"]};
@@ -366,7 +372,7 @@ function seasonOf(m){ // m 0-11
   return {key:"autumn", ko:"가을", phrase:["with golden autumn leaves","with maple and amber foliage","with warm fading-light tones"]};
 }
 
-/* ============================ STATE ============================ */
+/* ============================ 화면 상태값 ============================ */
 const today = new Date();
 const state = {
   moodId:"cozy",
@@ -392,7 +398,7 @@ const FONTS = {
 };
 function fontStack(){ return FONTS[state.font] || FONTS.mono; }
 
-/* Lucide line icons (ISC license) — inlined so it works offline */
+/* Lucide 아이콘(ISC License)을 오프라인 사용을 위해 인라인 포함 */
 const ICONS = {
   flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   flower:'<circle cx="12" cy="12" r="3"/><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5"/><path d="M12 7.5V9"/><path d="M7.5 12H9"/><path d="M16.5 12H15"/><path d="M12 16.5V15"/><path d="m8 8 1.88 1.88"/><path d="M14.12 9.88 16 8"/><path d="m8 16 1.88-1.88"/><path d="M14.12 14.12 16 16"/>',
@@ -418,7 +424,7 @@ let generated=false;
 function mood(){ return MOODS.find(m=>m.id===state.moodId); }
 function rand(a){ return a[Math.floor(Math.random()*a.length)]; }
 
-/* ============================ THEME ============================ */
+/* ============================ 테마 적용 ============================ */
 function applyTheme(){
   const m = mood();
   const r = document.documentElement.style;
@@ -428,7 +434,7 @@ function applyTheme(){
   document.getElementById("seasonText").textContent = s.ko + " · " + (state.month+1) + "월";
 }
 
-/* ============================ CALENDAR DRAW ============================ */
+/* ============================ 달력 그리기 ============================ */
 function roundRect(ctx,x,y,w,h,r){
   ctx.beginPath();
   ctx.moveTo(x+r,y);
@@ -441,9 +447,9 @@ function roundRect(ctx,x,y,w,h,r){
 
 function drawScene(ctx,W,H,includeBg){
   ctx.clearRect(0,0,W,H);
-  if(!includeBg) return;             // transparent (달력만)
+  if(!includeBg) return;             // 배경 없는 달력 PNG용
   if(state.bgImage){
-    // cover-fit
+    // 배경 이미지를 캔버스에 꽉 채우기
     const img=state.bgImage, ir=img.width/img.height, cr=W/H;
     let dw,dh,dx,dy;
     if(ir>cr){ dh=H; dw=H*ir; dx=(W-dw)/2; dy=0; }
@@ -458,7 +464,7 @@ function drawScene(ctx,W,H,includeBg){
 }
 
 function palette(){
-  // resolve text + accent colors based on textMode / mood bg
+  // 배경과 설정에 따라 글자색과 포인트 컬러를 조정
   let light;
   if(state.textMode==="light") light=true;
   else if(state.textMode==="dark") light=false;
@@ -476,7 +482,7 @@ function palette(){
 }
 
 function calendarLayout(W,H){
-  // block width by aspect+position
+  // 비율과 위치에 따른 달력 폭 계산
   let bw;
   if(state.position==="left"||state.position==="right"){
     bw = (state.aspect==="desktop") ? W*0.42 : W*0.56;
@@ -493,13 +499,13 @@ function calendarLayout(W,H){
   const rows  = Math.ceil((first+days)/7);
   const bh = titleH + headH + rows*cellH;
 
-  // x
+  // 가로 위치
   let bx;
   const mx = W*0.07;
   if(state.position==="left") bx = mx;
   else if(state.position==="right") bx = W-bw-mx;
   else bx = (W-bw)/2;
-  // y
+  // 세로 위치
   let by;
   if(state.position==="bottom") by = H - bh - H*0.09;
   else by = (H-bh)/2;
@@ -536,7 +542,7 @@ function drawCalendar(ctx,W,H){
   drawTracked(ctx, MONTHS[state.month]+"  "+state.year, cx, titleY, L.cellW*0.07);
   ctx.restore();
 
-  // weekday header
+  // 요일 헤더
   const headY = L.by + L.titleH + L.headH*0.5;
   ctx.font="600 "+(L.cellW*0.30).toFixed(0)+"px "+fontStack();
   for(let i=0;i<7;i++){
@@ -574,7 +580,7 @@ function drawCalendar(ctx,W,H){
   }
 }
 
-// crude letter-spacing for canvas titles
+// 캔버스 제목 자간 처리
 function drawTracked(ctx,text,cx,y,track){
   const widths=[]; let total=0;
   for(const ch of text){ const w=ctx.measureText(ch).width; widths.push(w); total+=w+track; }
@@ -585,7 +591,7 @@ function drawTracked(ctx,text,cx,y,track){
   ctx.textAlign="center";
 }
 
-/* ============================ RENDER ============================ */
+/* ============================ 렌더링 ============================ */
 function renderTo(canvas,includeBg){
   const [W,H]=SIZES[state.aspect];
   canvas.width=W; canvas.height=H;
@@ -595,7 +601,7 @@ function renderTo(canvas,includeBg){
 }
 function renderPreview(){ renderTo(document.getElementById("preview"),true); }
 
-/* ============================ PROMPT ============================ */
+/* ============================ 프롬프트 생성 ============================ */
 const KO_DICT = {
   // season
   "with soft falling snow":"부드럽게 내리는 눈과 함께",
@@ -792,7 +798,7 @@ function generate(){
   generated=true;
 }
 
-/* ============================ COPY ============================ */
+/* ============================ 복사 기능 ============================ */
 function copyText(str,btn){
   const done=()=>{ btn.classList.add("done"); btn.textContent="복사됨"; setTimeout(()=>{btn.classList.remove("done");btn.textContent="복사";},1100); };
   if(navigator.clipboard && navigator.clipboard.writeText){
@@ -807,7 +813,7 @@ function fallback(str,cb){
   document.body.removeChild(ta);
 }
 
-/* ============================ EXPORT ============================ */
+/* ============================ PNG 내보내기 ============================ */
 function exportImage(includeBg,name){
   const c=document.createElement("canvas");
   renderTo(c,includeBg);
@@ -819,7 +825,7 @@ function exportImage(includeBg,name){
   res.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
-/* ============================ UI WIRING ============================ */
+/* ============================ UI 연결 ============================ */
 function buildTabs(){
   const wrap=document.getElementById("tabs");
   MOODS.forEach(m=>{
@@ -904,7 +910,7 @@ function init(){
       const img=new Image();
       img.onload=()=>{ state.bgImage=img; document.getElementById("bgBtn").classList.add("has");
         document.querySelector("#bgBtn .bg-ic").innerHTML=icon("check",18);
-        document.querySelector("#bgBtn .bg-txt").textContent="배경 적용됨 — 다시 올리려면 탭"; renderPreview(); };
+        document.querySelector("#bgBtn .bg-txt").textContent="배경 적용됨 — 다시 올리려면 누르기"; renderPreview(); };
       img.src=ev.target.result;
     };
     rd.readAsDataURL(f);
