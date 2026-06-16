@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IdeA Index 캘린더 공방</title>
+<style>
+  :root{
+    --paper:#EFF1EE;        /* cool porcelain studio surface */
+    --ink:#23262B;          /* soft charcoal */
+    --ink-soft:#6A7079;     /* muted slate */
+    --line:#D9DDD7;         /* hairline */
+    --card:#FFFFFF;
+    --accent:#C8895A;       /* breathes per mood */
+    --accent-tint:#F6E9D8;  /* soft surface tint per mood */
+    --radius:18px;
+    --font-ui:-apple-system,"Apple SD Gothic Neo","Pretendard",system-ui,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--font-ui);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    transition:background .5s ease;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:26px 18px 64px;}
+
+  /* ---- header ---- */
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--ink-soft);margin:0 0 10px;
+  }
+  h1{
+    font-size:27px;font-weight:700;letter-spacing:-.01em;margin:0 0 12px;line-height:1.2;
+  }
+  .season{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--font-mono);font-size:12px;letter-spacing:.04em;
+    background:var(--accent-tint);color:var(--ink);
+    border:1px solid var(--line);
+    padding:6px 12px;border-radius:999px;
+    transition:background .5s ease;
+  }
+  .season .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);transition:background .5s ease;}
+
+  /* ---- section label ---- */
+  .lab{
+    font-family:var(--font-mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--ink-soft);margin:30px 0 11px;display:flex;align-items:center;gap:10px;
+  }
+  .lab::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  /* ---- mood tabs ---- */
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    flex:0 0 auto;cursor:pointer;border:1px solid var(--line);background:var(--card);
+    color:var(--ink-soft);font-family:var(--font-ui);font-size:13px;font-weight:600;
+    padding:9px 14px;border-radius:12px;white-space:nowrap;
+    display:flex;align-items:center;gap:7px;transition:all .18s ease;
+  }
+  .tab .ic{flex:0 0 auto;}
+  .ic{display:inline-flex;vertical-align:middle;flex:0 0 auto;}
+  .tab:hover{border-color:#C2C7C0;}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  /* ---- preview ---- */
+  .stage{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;
+  }
+  .canvas-hold{
+    display:flex;justify-content:center;align-items:center;
+    background:
+      linear-gradient(45deg,#E9ECE8 25%,transparent 25%),
+      linear-gradient(-45deg,#E9ECE8 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#E9ECE8 75%),
+      linear-gradient(-45deg,transparent 75%,#E9ECE8 75%);
+    background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0;
+    border-radius:12px;overflow:hidden;
+  }
+  #preview{display:block;max-width:100%;height:auto;max-height:54vh;border-radius:12px;}
+
+  /* ---- control rows ---- */
+  .ctrl{margin-top:14px;}
+  .ctrl-lab{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:7px;}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;}
+  .seg button{
+    cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    font-family:var(--font-ui);font-size:12.5px;font-weight:500;
+    padding:8px 12px;border-radius:10px;transition:all .15s ease;
+  }
+  .seg button:hover{border-color:#C2C7C0;}
+  .seg button.on{background:var(--ink);border-color:var(--ink);color:#fff;}
+
+  .monthnav{display:flex;align-items:center;gap:10px;}
+  .monthnav .arrow{
+    cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    width:38px;height:38px;border-radius:10px;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;
+  }
+  .monthnav .arrow:hover{border-color:#C2C7C0;}
+  .monthnav .cur{font-family:var(--font-mono);font-size:15px;font-weight:600;min-width:96px;text-align:center;letter-spacing:.03em;}
+  .monthnav .today{margin-left:auto;font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;font-weight:600;font-family:var(--font-ui);}
+
+  .row2{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px;}
+  .row2 > div{flex:1;min-width:130px;}
+
+  .file-btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;cursor:pointer;
+    border:1px dashed #C2C7C0;background:var(--paper);color:var(--ink-soft);
+    font-family:var(--font-ui);font-size:12.5px;font-weight:600;padding:11px;border-radius:11px;
+  }
+  .file-btn.has{border-style:solid;border-color:var(--accent);color:var(--ink);}
+  #bgInput{display:none;}
+
+  .exports{display:flex;gap:10px;margin-top:16px;}
+  .btn-out{
+    flex:1;cursor:pointer;border:none;border-radius:12px;padding:13px;
+    font-family:var(--font-ui);font-size:14px;font-weight:700;transition:transform .08s ease,opacity .15s ease;
+  }
+  .btn-out:active{transform:translateY(1px);}
+  .btn-ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line);}
+  .btn-fill{background:var(--accent);color:#fff;}
+
+  #exportResult{margin-top:14px;display:none;}
+  #exportResult .hint{font-size:12px;color:var(--ink-soft);margin:0 0 8px;line-height:1.45;}
+  #exportImg{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block;}
+  #dlLink{
+    display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:600;color:var(--accent);
+    text-decoration:none;border-bottom:1px solid var(--accent);padding-bottom:1px;
+  }
+
+  /* ---- prompt ---- */
+  .gen-btn{
+    width:100%;cursor:pointer;border:none;border-radius:14px;padding:16px;
+    background:var(--ink);color:#fff;font-family:var(--font-ui);font-size:15px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .08s ease;
+  }
+  .gen-btn:active{transform:translateY(1px);}
+  .gen-btn .ic{margin-right:-2px;}
+
+  .pbox{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;}
+  .pbox + .pbox{margin-top:10px;}
+  .pbox-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);}
+  .pbox-head .t{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);}
+  .copy{cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:var(--font-ui);font-size:12px;font-weight:600;padding:6px 12px;border-radius:9px;transition:all .15s ease;}
+  .copy:hover{border-color:#C2C7C0;}
+  .copy.done{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .ptext{padding:14px;font-family:var(--font-mono);font-size:13px;line-height:1.65;color:var(--ink);word-break:break-word;white-space:pre-wrap;}
+  .ptext.neg{color:#9A6B66;}
+
+  .foot{margin-top:34px;font-size:11.5px;color:var(--ink-soft);line-height:1.6;font-family:var(--font-mono);letter-spacing:.02em;}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;cursor:pointer;margin:0;}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:var(--line);}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent);margin-top:-8px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:background .5s ease;}
+  input[type=range]::-moz-range-track{height:4px;border-radius:999px;background:var(--line);}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.2);}
+  .ctrl-lab .val{color:var(--accent);letter-spacing:0;transition:color .5s ease;}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">Atelier · Calendar Wallpaper</p>
+  <h1>IdeA Index 캘린더 공방</h1>
+  <div class="season"><span class="dot"></span><span id="seasonText">—</span></div>
+
+  <div class="lab">감성 고르기</div>
+  <div class="tabs" id="tabs"></div>
+
+  <div class="lab">미리보기 — 날짜는 코드가 정확하게</div>
+  <div class="stage">
+    <div class="canvas-hold"><canvas id="preview" width="1080" height="1920"></canvas></div>
+
+    <div class="ctrl">
+      <div class="ctrl-lab">비율</div>
+      <div class="seg" id="aspectSeg">
+        <button data-v="phone" class="on">폰 9:16</button>
+        <button data-v="square">정사각 1:1</button>
+        <button data-v="desktop">데스크탑 16:9</button>
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-lab">달력 위치 (배경 여백 자리)</div>
+      <div class="seg" id="posSeg">
+        <button data-v="bottom" class="on">하단</button>
+        <button data-v="center">가운데</button>
+        <button data-v="left">좌측</button>
+        <button data-v="right">우측</button>
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-lab">달</div>
+      <div class="monthnav">
+        <button class="arrow" id="prevM" aria-label="이전 달" data-ic="left" data-sz="20"></button>
+        <span class="cur" id="curMonth">—</span>
+        <button class="arrow" id="nextM" aria-label="다음 달" data-ic="right" data-sz="20"></button>
+        <button class="today" id="todayBtn">오늘로</button>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div>
+        <div class="ctrl-lab">글자색</div>
+        <div class="seg" id="textSeg">
+          <button data-v="auto" class="on">자동</button>
+          <button data-v="light">밝게</button>
+          <button data-v="dark">어둡게</button>
+        </div>
+      </div>
+      <div>
+        <div class="ctrl-lab">달력 패널</div>
+        <div class="seg" id="panelSeg">
+          <button data-v="on" class="on">켜기</button>
+          <button data-v="off">끄기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-lab">달력 글씨체</div>
+      <div class="seg" id="fontSeg">
+        <button data-v="mono" class="on">모노</button>
+        <button data-v="sans">산세리프</button>
+        <button data-v="serif">세리프</button>
+        <button data-v="round">라운드</button>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div>
+        <div class="ctrl-lab">달력 크기 <span class="val" id="calScaleVal">100%</span></div>
+        <input type="range" id="calScale" min="70" max="135" value="100">
+      </div>
+      <div>
+        <div class="ctrl-lab">패널 여백 <span class="val" id="panelPadVal">45</span></div>
+        <input type="range" id="panelPad" min="12" max="95" value="45">
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-lab">배경 이미지 (AI로 뽑은 거 올리면 합쳐줌 · 없으면 감성 그라데이션)</div>
+      <label class="file-btn" id="bgBtn" for="bgInput"><span class="bg-ic" data-ic="image" data-sz="18"></span><span class="bg-txt">배경 이미지 올리기</span></label>
+      <input type="file" id="bgInput" accept="image/*">
+    </div>
+
+    <div class="exports">
+      <button class="btn-out btn-ghost" id="expCal">달력만 PNG</button>
+      <button class="btn-out btn-fill" id="expFull">월페이퍼 저장</button>
+    </div>
+
+    <div id="exportResult">
+      <p class="hint">데스크탑은 아래 <b>이미지 저장</b> 버튼, 아이폰은 이미지를 <b>꾹 눌러서 사진에 저장</b>하면 돼.</p>
+      <img id="exportImg" alt="결과 미리보기">
+      <a id="dlLink" download="wallpaper.png" href="#"><span data-ic="download" data-sz="15"></span>이미지 저장</a>
+    </div>
+  </div>
+
+  <div class="lab">배경 프롬프트 뽑기</div>
+  <button class="gen-btn" id="genBtn"><span data-ic="dices" data-sz="19"></span><span>프롬프트 뽑기</span></button>
+
+  <div class="pbox">
+    <div class="pbox-head"><span class="t">Prompt</span><button class="copy" id="copyP">복사</button></div>
+    <div class="ptext" id="promptText">위 버튼 눌러서 시작 — 지금 고른 감성 + 달/계절이 자동으로 들어가.</div>
+  </div>
+
+  <div class="pbox">
+    <div class="pbox-head"><span class="t">한글 해석본</span><button class="copy" id="copyK">복사</button></div>
+    <div class="ptext" id="promptKoText">프롬프트 뽑으면 여기 한글 해석본이 같이 나와.</div>
+  </div>
+
+  <div class="pbox">
+    <div class="pbox-head"><span class="t">Negative · 글자/숫자 그리지마</span><button class="copy" id="copyN">복사</button></div>
+    <div class="ptext neg" id="negText">text, words, numbers, calendar grid, dates, watermark, clutter, low quality</div>
+  </div>
+
+  <p class="foot">날짜·요일은 코드가 100% 정확하게 그려.<br>AI한텐 "여백 + 감성"만 시키고, 진짜 달력은 위에 얹는 방식.</p>
+
+</div>
+
+<script>
+/* ============================ DATA ============================ */
+const MOODS = [
+  { id:"cozy", name:"코지 아틀리에", icon:"flame",
+    accent:"#C8895A", tint:"#F6E9D8", grad:["#F6E9D8","#E9C9A6","#D8A878"], darkBg:false,
+    scene:["a cozy artisan workshop corner","a sunlit reading nook with wooden shelves","a quiet pottery studio table","a knitting corner by a frosted window","a warm linen-draped cafe table"],
+    palette:["warm amber and walnut tones","soft cream and terracotta","honey gold and chestnut browns"],
+    light:["soft candlelight glow","warm afternoon sun through linen curtains","gentle low lamp light"],
+    detail:["knitted blankets, ceramic mugs, dried bouquets","wooden hand tools, folded linen, a steaming cup","stacked old books and a flickering candle"],
+    mood:["cozy, intimate, hand-crafted warmth"],
+    style:["cozy lifestyle photography","soft warm storybook illustration"] },
+
+  { id:"pastel", name:"파스텔 드림", icon:"flower",
+    accent:"#E59BC4", tint:"#FBE3EF", grad:["#FBE3EF","#E9D5F5","#D9E7FB"], darkBg:false,
+    scene:["a dreamy pastel sky","a soft cloud-filled horizon","a cotton-candy gradient field","a gentle morning haze over still water"],
+    palette:["cotton-candy pink and lavender","soft peach and baby blue","mint and pale lilac"],
+    light:["soft diffused glow","dreamy backlight","gentle pastel haze"],
+    detail:["floating soft clouds and faint sparkles","delicate bokeh and drifting petals","airy gradients and soft light leaks"],
+    mood:["dreamy, soft, whimsical"],
+    style:["soft-focus dreamy aesthetic","pastel digital art"] },
+
+  { id:"minimal", name:"미니멀", icon:"circle",
+    accent:"#8A93A0", tint:"#ECEEEB", grad:["#F3F4F2","#E7E9E6","#DBDED9"], darkBg:false,
+    scene:["a minimalist empty room","a single delicate object on a vast plain backdrop","a calm flat studio surface","an uncluttered soft-lit space"],
+    palette:["soft neutral greys and off-white","muted beige and ivory","quiet monochrome tones"],
+    light:["even soft studio light","subtle natural shadow","clean diffused light"],
+    detail:["a single thin branch casting a soft shadow","one small ceramic vessel","minimal soft geometric forms with lots of breathing room"],
+    mood:["calm, clean, serene minimalism"],
+    style:["minimalist photography","clean modern aesthetic"] },
+
+  { id:"vintage", name:"빈티지 페이퍼", icon:"scroll",
+    accent:"#B79256", tint:"#F0E6D2", grad:["#F0E6D2","#E2D2B2","#CCB78F"], darkBg:false,
+    scene:["an aged paper texture backdrop","a vintage scrapbook page","a faded retro print background","an old letter with pressed flowers and stamps"],
+    palette:["faded sepia and cream","muted vintage earth tones","aged paper beige"],
+    light:["soft nostalgic warm light","faded sun-bleached tone"],
+    detail:["old stamps, pressed flowers, fragments of handwriting","torn paper edges and vintage ephemera","retro botanical prints and ink stains"],
+    mood:["nostalgic, warm, retro charm"],
+    style:["vintage collage aesthetic","retro print illustration"] },
+
+  { id:"nature", name:"차분한 자연", icon:"leaf",
+    accent:"#7FA67C", tint:"#E4EDE2", grad:["#E4EDE2","#C9DCC6","#A9C6A6"], darkBg:false,
+    scene:["a misty forest at dawn","a quiet botanical scene","soft green leaves and ferns","a calm meadow drifting with fog"],
+    palette:["sage green and soft moss","muted forest tones","foggy green and soft grey"],
+    light:["soft misty morning light","gentle light filtered through leaves"],
+    detail:["delicate ferns, dewdrops, soft moss","drifting fog and layered foliage","botanical leaves and quiet undergrowth"],
+    mood:["calm, fresh, grounded in nature"],
+    style:["soft botanical photography","muted nature illustration"] },
+
+  { id:"night", name:"나이트 무드", icon:"moon",
+    accent:"#6FD8C6", tint:"#27314C", grad:["#2A3350","#1E2740","#141A2E"], darkBg:true,
+    scene:["a deep night sky with a glowing moon","a quiet city at night with soft window lights","a starry deep-blue expanse","a neon-lit rainy street with soft bokeh"],
+    palette:["deep navy and midnight blue","dark indigo with gentle neon accents","moonlit blue and soft violet"],
+    light:["soft moonglow","gentle neon reflections","dim city-light bokeh"],
+    detail:["a glowing moon and scattered stars","soft neon signs and rain bokeh","distant warm city lights"],
+    mood:["calm, mysterious, late-night quiet"],
+    style:["moody night photography","atmospheric digital art"] },
+
+  { id:"watercolor", name:"수채 일러", icon:"palette",
+    accent:"#C79BD6", tint:"#F3EAF6", grad:["#FCE9DE","#E7E2F4","#DDF0EC"], darkBg:false,
+    scene:["a loose watercolor wash background","soft hand-painted florals","a gentle watercolor landscape","abstract watercolor blooms on textured paper"],
+    palette:["soft bleeding watercolor hues","gently washed pastels","delicate ink-and-water tones"],
+    light:["soft paper-textured light","gentle luminous wash"],
+    detail:["bleeding pigments, paper grain, soft edges","delicate brush strokes and water blooms","loose hand-painted florals"],
+    mood:["soft, artistic, hand-painted"],
+    style:["watercolor illustration","loose hand-painted aesthetic"] },
+];
+
+/* season by month (Korea / northern hemisphere) */
+function seasonOf(m){ // m 0-11
+  if(m===11||m===0||m===1) return {key:"winter", ko:"겨울", phrase:["with soft falling snow","with delicate frost and winter stillness","with quiet snowfall"]};
+  if(m>=2&&m<=4) return {key:"spring", ko:"봄", phrase:["with drifting cherry blossoms","with fresh spring greenery","with soft spring blooms"]};
+  if(m>=5&&m<=7){
+    const ko = (m===5)?"초여름":"여름";
+    return {key:"summer", ko:ko, phrase:["with lush early-summer greenery","with soft warm summer light","with fresh verdant tones"]};
+  }
+  return {key:"autumn", ko:"가을", phrase:["with golden autumn leaves","with maple and amber foliage","with warm fading-light tones"]};
+}
+
+/* ============================ STATE ============================ */
+const today = new Date();
+const state = {
+  moodId:"cozy",
+  year: today.getFullYear(),
+  month: today.getMonth(),
+  aspect:"phone",
+  position:"bottom",
+  textMode:"auto",
+  panel:"on",
+  font:"mono",
+  calScale:1,
+  panelPad:0.45,
+  bgImage:null,
+};
+const SIZES = { phone:[1080,1920], square:[1200,1200], desktop:[1920,1080] };
+const MONTHS = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+const WD = ["Su","Mo","Tu","We","Th","Fr","Sa"];
+const FONTS = {
+  mono:"ui-monospace, Menlo, Consolas, monospace",
+  sans:"-apple-system, 'Helvetica Neue', Arial, sans-serif",
+  serif:"Georgia, 'Times New Roman', serif",
+  round:"ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Helvetica Neue', sans-serif"
+};
+function fontStack(){ return FONTS[state.font] || FONTS.mono; }
+
+/* Lucide line icons (ISC license) — inlined so it works offline */
+const ICONS = {
+  flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  flower:'<circle cx="12" cy="12" r="3"/><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5"/><path d="M12 7.5V9"/><path d="M7.5 12H9"/><path d="M16.5 12H15"/><path d="M12 16.5V15"/><path d="m8 8 1.88 1.88"/><path d="M14.12 9.88 16 8"/><path d="m8 16 1.88-1.88"/><path d="M14.12 14.12 16 16"/>',
+  circle:'<circle cx="12" cy="12" r="9"/>',
+  scroll:'<path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>',
+  leaf:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  palette:'<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.555C21.965 6.012 17.461 2 12 2z"/>',
+  dices:'<rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/>',
+  image:'<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><line x1="16" x2="22" y1="5" y2="5"/><line x1="19" x2="19" y1="2" y2="8"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  check:'<path d="M20 6 9 17l-4-4"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  left:'<path d="m15 18-6-6 6-6"/>',
+  right:'<path d="m9 18 6-6-6-6"/>'
+};
+function icon(name,size,sw){
+  size=size||18; sw=sw||2;
+  var p=ICONS[name]; if(!p) return "";
+  return '<svg class="ic" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+}
+
+let generated=false;
+function mood(){ return MOODS.find(m=>m.id===state.moodId); }
+function rand(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+/* ============================ THEME ============================ */
+function applyTheme(){
+  const m = mood();
+  const r = document.documentElement.style;
+  r.setProperty("--accent", m.accent);
+  r.setProperty("--accent-tint", m.tint);
+  const s = seasonOf(state.month);
+  document.getElementById("seasonText").textContent = s.ko + " · " + (state.month+1) + "월";
+}
+
+/* ============================ CALENDAR DRAW ============================ */
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.arc(x+w-r,y+r,r,-Math.PI/2,0);
+  ctx.lineTo(x+w,y+h-r); ctx.arc(x+w-r,y+h-r,r,0,Math.PI/2);
+  ctx.lineTo(x+r,y+h); ctx.arc(x+r,y+h-r,r,Math.PI/2,Math.PI);
+  ctx.lineTo(x,y+r); ctx.arc(x+r,y+r,r,Math.PI,Math.PI*1.5);
+  ctx.closePath();
+}
+
+function drawScene(ctx,W,H,includeBg){
+  ctx.clearRect(0,0,W,H);
+  if(!includeBg) return;             // transparent (달력만)
+  if(state.bgImage){
+    // cover-fit
+    const img=state.bgImage, ir=img.width/img.height, cr=W/H;
+    let dw,dh,dx,dy;
+    if(ir>cr){ dh=H; dw=H*ir; dx=(W-dw)/2; dy=0; }
+    else { dw=W; dh=W/ir; dx=0; dy=(H-dh)/2; }
+    ctx.drawImage(img,dx,dy,dw,dh);
+  } else {
+    const g=ctx.createLinearGradient(0,0,W*0.4,H);
+    const cols=mood().grad;
+    cols.forEach((c,i)=>g.addColorStop(i/(cols.length-1),c));
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+}
+
+function palette(){
+  // resolve text + accent colors based on textMode / mood bg
+  let light;
+  if(state.textMode==="light") light=true;
+  else if(state.textMode==="dark") light=false;
+  else light = state.bgImage ? true : mood().darkBg; // auto
+  return {
+    light,
+    main: light ? "#FFFFFF" : "#23262B",
+    sub:  light ? "rgba(255,255,255,.62)" : "rgba(35,38,43,.55)",
+    sun:  light ? "#F0A39C" : "#C2564F",
+    sat:  light ? "#A7C2EA" : "#3E6196",
+    panel: light ? "rgba(20,24,34,.30)" : "rgba(255,255,255,.42)",
+    panelLine: light ? "rgba(255,255,255,.16)" : "rgba(35,38,43,.10)",
+    accent: mood().accent,
+  };
+}
+
+function calendarLayout(W,H){
+  // block width by aspect+position
+  let bw;
+  if(state.position==="left"||state.position==="right"){
+    bw = (state.aspect==="desktop") ? W*0.42 : W*0.56;
+  } else {
+    bw = (state.aspect==="desktop") ? W*0.50 : W*0.84;
+  }
+  bw *= state.calScale;
+  const cellW = bw/7;
+  const cellH = cellW*0.92;
+  const titleH = cellW*1.5;
+  const headH  = cellW*0.85;
+  const first = new Date(state.year,state.month,1).getDay();
+  const days  = new Date(state.year,state.month+1,0).getDate();
+  const rows  = Math.ceil((first+days)/7);
+  const bh = titleH + headH + rows*cellH;
+
+  // x
+  let bx;
+  const mx = W*0.07;
+  if(state.position==="left") bx = mx;
+  else if(state.position==="right") bx = W-bw-mx;
+  else bx = (W-bw)/2;
+  // y
+  let by;
+  if(state.position==="bottom") by = H - bh - H*0.09;
+  else by = (H-bh)/2;
+  if(state.aspect==="desktop" && state.position==="bottom") by = H - bh - H*0.10;
+
+  return {bx,by,bw,bh,cellW,cellH,titleH,headH,first,days,rows};
+}
+
+function drawCalendar(ctx,W,H){
+  const p = palette();
+  const L = calendarLayout(W,H);
+  const pad = L.cellW*state.panelPad;
+
+  if(state.panel==="on"){
+    ctx.save();
+    ctx.fillStyle=p.panel;
+    roundRect(ctx,L.bx-pad,L.by-pad,L.bw+pad*2,L.bh+pad*1.4,L.cellW*0.4);
+    ctx.fill();
+    ctx.lineWidth=Math.max(1,W*0.0012);
+    ctx.strokeStyle=p.panelLine;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.textAlign="center";
+
+  // title
+  const cx = L.bx + L.bw/2;
+  ctx.fillStyle=p.main;
+  ctx.textBaseline="middle";
+  const titleY = L.by + L.titleH*0.42;
+  ctx.save();
+  ctx.font="700 "+(L.cellW*0.60).toFixed(0)+"px "+fontStack();
+  drawTracked(ctx, MONTHS[state.month]+"  "+state.year, cx, titleY, L.cellW*0.07);
+  ctx.restore();
+
+  // weekday header
+  const headY = L.by + L.titleH + L.headH*0.5;
+  ctx.font="600 "+(L.cellW*0.30).toFixed(0)+"px "+fontStack();
+  for(let i=0;i<7;i++){
+    const x = L.bx + L.cellW*(i+0.5);
+    ctx.fillStyle = i===0 ? p.sun : (i===6 ? p.sat : p.sub);
+    ctx.fillText(WD[i].toUpperCase(), x, headY);
+  }
+
+  // dates
+  ctx.font="500 "+(L.cellW*0.40).toFixed(0)+"px "+fontStack();
+  const gridTop = L.by + L.titleH + L.headH;
+  const isCurMonth = (state.year===today.getFullYear() && state.month===today.getMonth());
+  let day=1;
+  for(let r=0;r<L.rows;r++){
+    for(let c=0;c<7;c++){
+      const idx=r*7+c;
+      if(idx<L.first || day>L.days) continue;
+      const x = L.bx + L.cellW*(c+0.5);
+      const y = gridTop + L.cellH*(r+0.5);
+
+      if(isCurMonth && day===today.getDate()){
+        ctx.save();
+        ctx.fillStyle=p.accent;
+        ctx.globalAlpha=p.light?0.95:0.92;
+        const rr=L.cellW*0.36;
+        ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle="#FFFFFF";
+      } else {
+        ctx.fillStyle = c===0 ? p.sun : (c===6 ? p.sat : p.main);
+      }
+      ctx.fillText(String(day), x, y);
+      day++;
+    }
+  }
+}
+
+// crude letter-spacing for canvas titles
+function drawTracked(ctx,text,cx,y,track){
+  const widths=[]; let total=0;
+  for(const ch of text){ const w=ctx.measureText(ch).width; widths.push(w); total+=w+track; }
+  total-=track;
+  let x=cx-total/2;
+  ctx.textAlign="left";
+  for(let i=0;i<text.length;i++){ ctx.fillText(text[i],x,y); x+=widths[i]+track; }
+  ctx.textAlign="center";
+}
+
+/* ============================ RENDER ============================ */
+function renderTo(canvas,includeBg){
+  const [W,H]=SIZES[state.aspect];
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext("2d");
+  drawScene(ctx,W,H,includeBg);
+  drawCalendar(ctx,W,H);
+}
+function renderPreview(){ renderTo(document.getElementById("preview"),true); }
+
+/* ============================ PROMPT ============================ */
+const KO_DICT = {
+  // season
+  "with soft falling snow":"부드럽게 내리는 눈과 함께",
+  "with delicate frost and winter stillness":"섬세한 서리와 고요한 겨울 분위기",
+  "with quiet snowfall":"고요한 눈 내림과 함께",
+  "with drifting cherry blossoms":"흩날리는 벚꽃과 함께",
+  "with fresh spring greenery":"싱그러운 봄 초록빛과 함께",
+  "with soft spring blooms":"부드러운 봄꽃과 함께",
+  "with lush early-summer greenery":"무성한 초여름 초록빛과 함께",
+  "with soft warm summer light":"부드럽고 따뜻한 여름빛과 함께",
+  "with fresh verdant tones":"싱그러운 초록 톤과 함께",
+  "with golden autumn leaves":"황금빛 가을 잎과 함께",
+  "with maple and amber foliage":"단풍과 앰버빛 잎사귀와 함께",
+  "with warm fading-light tones":"따뜻하게 저무는 빛의 톤과 함께",
+
+  // cozy
+  "a cozy artisan workshop corner":"아늑한 장인 작업실 한쪽",
+  "a sunlit reading nook with wooden shelves":"나무 선반이 있는 햇살 드는 독서 공간",
+  "a quiet pottery studio table":"조용한 도예 작업실 테이블",
+  "a knitting corner by a frosted window":"서리 낀 창가 옆 뜨개질 공간",
+  "a warm linen-draped cafe table":"따뜻한 리넨이 덮인 카페 테이블",
+  "warm amber and walnut tones":"따뜻한 앰버와 월넛 톤",
+  "soft cream and terracotta":"부드러운 크림과 테라코타 톤",
+  "honey gold and chestnut browns":"허니 골드와 밤색 브라운 톤",
+  "soft candlelight glow":"은은한 촛불빛",
+  "warm afternoon sun through linen curtains":"리넨 커튼 사이로 드는 따뜻한 오후 햇살",
+  "gentle low lamp light":"낮고 부드러운 램프 조명",
+  "knitted blankets, ceramic mugs, dried bouquets":"니트 담요, 세라믹 머그, 말린 꽃다발",
+  "wooden hand tools, folded linen, a steaming cup":"나무 수공구, 접힌 리넨, 김이 오르는 컵",
+  "stacked old books and a flickering candle":"쌓인 오래된 책과 흔들리는 촛불",
+  "cozy, intimate, hand-crafted warmth":"아늑하고 친밀한 수공예 온기",
+  "cozy lifestyle photography":"코지한 라이프스타일 사진",
+  "soft warm storybook illustration":"부드럽고 따뜻한 동화책 일러스트",
+
+  // pastel
+  "a dreamy pastel sky":"몽글몽글한 파스텔 하늘",
+  "a soft cloud-filled horizon":"부드러운 구름으로 가득한 수평선",
+  "a cotton-candy gradient field":"솜사탕 같은 그라데이션 들판",
+  "a gentle morning haze over still water":"고요한 물 위에 낀 부드러운 아침 안개",
+  "cotton-candy pink and lavender":"솜사탕 핑크와 라벤더",
+  "soft peach and baby blue":"부드러운 피치와 베이비 블루",
+  "mint and pale lilac":"민트와 연한 라일락",
+  "soft diffused glow":"부드럽게 퍼지는 빛",
+  "dreamy backlight":"몽환적인 역광",
+  "gentle pastel haze":"연한 파스텔 안개",
+  "floating soft clouds and faint sparkles":"떠 있는 부드러운 구름과 희미한 반짝임",
+  "delicate bokeh and drifting petals":"섬세한 보케와 흩날리는 꽃잎",
+  "airy gradients and soft light leaks":"공기감 있는 그라데이션과 부드러운 빛 번짐",
+  "dreamy, soft, whimsical":"몽환적이고 부드러운 위트",
+  "soft-focus dreamy aesthetic":"소프트 포커스의 몽환적인 미감",
+  "pastel digital art":"파스텔 디지털 아트",
+
+  // minimal
+  "a minimalist empty room":"미니멀한 빈 방",
+  "a single delicate object on a vast plain backdrop":"넓고 단정한 배경 위 섬세한 오브제 하나",
+  "a calm flat studio surface":"차분하고 평평한 스튜디오 표면",
+  "an uncluttered soft-lit space":"군더더기 없이 부드럽게 빛나는 공간",
+  "soft neutral greys and off-white":"부드러운 뉴트럴 그레이와 오프화이트",
+  "muted beige and ivory":"차분한 베이지와 아이보리",
+  "quiet monochrome tones":"고요한 모노크롬 톤",
+  "even soft studio light":"고르게 퍼지는 부드러운 스튜디오 조명",
+  "subtle natural shadow":"은은한 자연 그림자",
+  "clean diffused light":"깔끔하게 확산된 빛",
+  "a single thin branch casting a soft shadow":"부드러운 그림자를 드리우는 가느다란 나뭇가지 하나",
+  "one small ceramic vessel":"작은 세라믹 화병 하나",
+  "minimal soft geometric forms with lots of breathing room":"여백이 넉넉한 부드러운 미니멀 기하 형태",
+  "calm, clean, serene minimalism":"차분하고 깨끗한 미니멀리즘",
+  "minimalist photography":"미니멀 사진",
+  "clean modern aesthetic":"깔끔한 모던 미감",
+
+  // vintage
+  "an aged paper texture backdrop":"오래된 종이 질감 배경",
+  "a vintage scrapbook page":"빈티지 스크랩북 페이지",
+  "a faded retro print background":"바랜 레트로 인쇄물 배경",
+  "an old letter with pressed flowers and stamps":"압화와 우표가 붙은 오래된 편지",
+  "faded sepia and cream":"바랜 세피아와 크림 톤",
+  "muted vintage earth tones":"차분한 빈티지 어스 톤",
+  "aged paper beige":"오래된 종이 베이지",
+  "soft nostalgic warm light":"부드럽고 향수 어린 따뜻한 빛",
+  "faded sun-bleached tone":"햇빛에 바랜 듯한 톤",
+  "old stamps, pressed flowers, fragments of handwriting":"오래된 우표, 압화, 손글씨 조각",
+  "torn paper edges and vintage ephemera":"찢어진 종이 가장자리와 빈티지 종이 소품",
+  "retro botanical prints and ink stains":"레트로 식물 프린트와 잉크 얼룩",
+  "nostalgic, warm, retro charm":"향수 어린 따뜻한 레트로 매력",
+  "vintage collage aesthetic":"빈티지 콜라주 미감",
+  "retro print illustration":"레트로 인쇄 일러스트",
+
+  // nature
+  "a misty forest at dawn":"새벽 안개가 낀 숲",
+  "a quiet botanical scene":"조용한 보태니컬 장면",
+  "soft green leaves and ferns":"부드러운 초록 잎과 양치식물",
+  "a calm meadow drifting with fog":"안개가 흐르는 차분한 초원",
+  "sage green and soft moss":"세이지 그린과 부드러운 이끼 톤",
+  "muted forest tones":"차분한 숲의 톤",
+  "foggy green and soft grey":"안개 낀 초록과 부드러운 회색",
+  "soft misty morning light":"부드럽고 안개 낀 아침빛",
+  "gentle light filtered through leaves":"잎 사이로 걸러지는 부드러운 빛",
+  "delicate ferns, dewdrops, soft moss":"섬세한 양치식물, 이슬방울, 부드러운 이끼",
+  "drifting fog and layered foliage":"흐르는 안개와 겹겹의 잎사귀",
+  "botanical leaves and quiet undergrowth":"보태니컬 잎과 조용한 숲 아래 식생",
+  "calm, fresh, grounded in nature":"차분하고 싱그러우며 자연에 닿아 있는 분위기",
+  "soft botanical photography":"부드러운 보태니컬 사진",
+  "muted nature illustration":"차분한 자연 일러스트",
+
+  // night
+  "a deep night sky with a glowing moon":"빛나는 달이 있는 깊은 밤하늘",
+  "a quiet city at night with soft window lights":"부드러운 창빛이 있는 조용한 밤 도시",
+  "a starry deep-blue expanse":"별이 흩어진 깊은 푸른 공간",
+  "a neon-lit rainy street with soft bokeh":"부드러운 보케가 번지는 네온빛 비 오는 거리",
+  "deep navy and midnight blue":"딥 네이비와 미드나이트 블루",
+  "dark indigo with gentle neon accents":"짙은 인디고와 은은한 네온 포인트",
+  "moonlit blue and soft violet":"달빛 블루와 부드러운 바이올렛",
+  "soft moonglow":"부드러운 달빛",
+  "gentle neon reflections":"은은한 네온 반사광",
+  "dim city-light bokeh":"희미한 도시 불빛 보케",
+  "a glowing moon and scattered stars":"빛나는 달과 흩어진 별",
+  "soft neon signs and rain bokeh":"부드러운 네온 사인과 빗방울 보케",
+  "distant warm city lights":"멀리 보이는 따뜻한 도시 불빛",
+  "calm, mysterious, late-night quiet":"차분하고 신비로운 늦은 밤의 고요함",
+  "moody night photography":"무드 있는 밤 사진",
+  "atmospheric digital art":"분위기 있는 디지털 아트",
+
+  // watercolor
+  "a loose watercolor wash background":"번짐이 있는 수채 워시 배경",
+  "soft hand-painted florals":"손으로 그린 듯한 부드러운 꽃 장식",
+  "a gentle watercolor landscape":"잔잔한 수채 풍경",
+  "abstract watercolor blooms on textured paper":"질감 있는 종이 위 추상 수채 꽃 번짐",
+  "soft bleeding watercolor hues":"부드럽게 번지는 수채 색감",
+  "gently washed pastels":"살짝 물로 씻은 듯한 파스텔 톤",
+  "delicate ink-and-water tones":"섬세한 잉크와 물감 톤",
+  "soft paper-textured light":"종이 질감이 느껴지는 부드러운 빛",
+  "gentle luminous wash":"은은하게 빛나는 수채 번짐",
+  "bleeding pigments, paper grain, soft edges":"번지는 안료, 종이 결, 부드러운 가장자리",
+  "delicate brush strokes and water blooms":"섬세한 붓질과 물 번짐",
+  "loose hand-painted florals":"느슨하게 손그림으로 그린 꽃 장식",
+  "soft, artistic, hand-painted":"부드럽고 예술적인 손그림 분위기",
+  "watercolor illustration":"수채 일러스트",
+  "loose hand-painted aesthetic":"느슨한 손그림 미감"
+};
+function koPhrase(str){ return KO_DICT[str] || str; }
+function posPhrase(){
+  switch(state.position){
+    case "left": return "generous empty negative space on the left side";
+    case "right": return "generous empty negative space on the right side";
+    case "center": return "calm balanced empty space around the center";
+    default: return "generous empty negative space in the lower half";
+  }
+}
+function posPhraseKo(){
+  switch(state.position){
+    case "left": return "왼쪽에 넉넉한 빈 여백";
+    case "right": return "오른쪽에 넉넉한 빈 여백";
+    case "center": return "중앙 주변에 차분하고 균형 잡힌 빈 공간";
+    default: return "하단 절반에 넉넉한 빈 여백";
+  }
+}
+function orientPhrase(){
+  if(state.aspect==="square") return "square 1:1 composition";
+  if(state.aspect==="desktop") return "horizontal 16:9 desktop wallpaper composition";
+  return "vertical 9:16 phone wallpaper composition";
+}
+function orientPhraseKo(){
+  if(state.aspect==="square") return "정사각형 1:1 구도";
+  if(state.aspect==="desktop") return "가로형 16:9 데스크탑 월페이퍼 구도";
+  return "세로형 9:16 폰 월페이퍼 구도";
+}
+function buildPromptData(){
+  const m=mood(); const s=seasonOf(state.month);
+  const picked = {
+    style: rand(m.style),
+    scene: rand(m.scene),
+    season: rand(s.phrase),
+    palette: rand(m.palette),
+    light: rand(m.light),
+    moodWord: rand(m.mood),
+    detail: rand(m.detail)
+  };
+  const enParts=[ picked.style, picked.scene+" "+picked.season, picked.palette, picked.light, picked.moodWord, picked.detail,
+    posPhrase()+" reserved for a calendar overlay", "the empty area kept clean and simple", orientPhrase(),
+    "highly detailed","soft and aesthetic, wallpaper" ];
+  const koParts=[ koPhrase(picked.style), koPhrase(picked.scene)+" · "+koPhrase(picked.season), koPhrase(picked.palette), koPhrase(picked.light), koPhrase(picked.moodWord), koPhrase(picked.detail),
+    posPhraseKo()+"을 달력 오버레이 자리로 남긴 구도", "빈 공간은 깔끔하고 단순하게 유지", orientPhraseKo(),
+    "고해상도 디테일", "부드럽고 감성적인 월페이퍼" ];
+  return { prompt: enParts.join(", "), promptKo: koParts.join(", ") };
+}
+function buildPrompt(){ return buildPromptData().prompt; }
+const NEG = "text, words, letters, numbers, calendar, grid, dates, clock, watermark, signature, logo, busy clutter in the empty area, distorted, low quality, blurry";
+
+function generate(){
+  const data = buildPromptData();
+  document.getElementById("promptText").textContent = data.prompt;
+  document.getElementById("promptKoText").textContent = data.promptKo;
+  document.getElementById("negText").textContent = NEG;
+  generated=true;
+}
+
+/* ============================ COPY ============================ */
+function copyText(str,btn){
+  const done=()=>{ btn.classList.add("done"); btn.textContent="복사됨"; setTimeout(()=>{btn.classList.remove("done");btn.textContent="복사";},1100); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(str).then(done).catch(()=>fallback(str,done));
+  } else fallback(str,done);
+}
+function fallback(str,cb){
+  const ta=document.createElement("textarea"); ta.value=str;
+  ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try{ document.execCommand("copy"); cb(); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+/* ============================ EXPORT ============================ */
+function exportImage(includeBg,name){
+  const c=document.createElement("canvas");
+  renderTo(c,includeBg);
+  const url=c.toDataURL("image/png");
+  const res=document.getElementById("exportResult");
+  document.getElementById("exportImg").src=url;
+  const dl=document.getElementById("dlLink"); dl.href=url; dl.download=name;
+  res.style.display="block";
+  res.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* ============================ UI WIRING ============================ */
+function buildTabs(){
+  const wrap=document.getElementById("tabs");
+  MOODS.forEach(m=>{
+    const b=document.createElement("button");
+    b.className="tab"+(m.id===state.moodId?" on":"");
+    b.innerHTML=icon(m.icon,16)+'<span>'+m.name+'</span>';
+    b.onclick=()=>{
+      state.moodId=m.id;
+      [...wrap.children].forEach(c=>c.classList.remove("on"));
+      b.classList.add("on");
+      applyTheme(); renderPreview();
+      if(generated) generate();
+    };
+    wrap.appendChild(b);
+  });
+}
+
+function seg(id,key,after){
+  const box=document.getElementById(id);
+  box.querySelectorAll("button").forEach(b=>{
+    b.onclick=()=>{
+      box.querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on");
+      state[key]=b.dataset.v;
+      if(after) after();
+      renderPreview();
+    };
+  });
+}
+
+function updateMonthLabel(){
+  document.getElementById("curMonth").textContent = state.year+"."+String(state.month+1).padStart(2,"0");
+}
+function shiftMonth(d){
+  state.month+=d;
+  if(state.month<0){state.month=11;state.year--;}
+  if(state.month>11){state.month=0;state.year++;}
+  updateMonthLabel(); applyTheme(); renderPreview();
+  if(generated) generate();
+}
+
+function init(){
+  buildTabs();
+  document.querySelectorAll("[data-ic]").forEach(function(el){
+    el.innerHTML=icon(el.getAttribute("data-ic"), parseInt(el.getAttribute("data-sz"))||18);
+  });
+  applyTheme();
+  updateMonthLabel();
+  renderPreview();
+
+  seg("aspectSeg","aspect");
+  seg("posSeg","position");
+  seg("textSeg","textMode");
+  seg("panelSeg","panel");
+  seg("fontSeg","font");
+
+  const cs=document.getElementById("calScale");
+  cs.oninput=()=>{ state.calScale=cs.value/100; document.getElementById("calScaleVal").textContent=cs.value+"%"; renderPreview(); };
+  const pp=document.getElementById("panelPad");
+  pp.oninput=()=>{ state.panelPad=pp.value/100; document.getElementById("panelPadVal").textContent=pp.value; renderPreview(); };
+
+  document.getElementById("prevM").onclick=()=>shiftMonth(-1);
+  document.getElementById("nextM").onclick=()=>shiftMonth(1);
+  document.getElementById("todayBtn").onclick=()=>{
+    state.year=today.getFullYear(); state.month=today.getMonth();
+    updateMonthLabel(); applyTheme(); renderPreview();
+  };
+
+  document.getElementById("genBtn").onclick=generate;
+  document.getElementById("copyP").onclick=function(){ copyText(document.getElementById("promptText").textContent,this); };
+  document.getElementById("copyK").onclick=function(){ copyText(document.getElementById("promptKoText").textContent,this); };
+  document.getElementById("copyN").onclick=function(){ copyText(document.getElementById("negText").textContent,this); };
+
+  document.getElementById("expCal").onclick=()=>exportImage(false,"calendar-"+state.year+"-"+String(state.month+1).padStart(2,"0")+".png");
+  document.getElementById("expFull").onclick=()=>exportImage(true,"wallpaper-"+state.year+"-"+String(state.month+1).padStart(2,"0")+".png");
+
+  const bgInput=document.getElementById("bgInput");
+  bgInput.onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const rd=new FileReader();
+    rd.onload=ev=>{
+      const img=new Image();
+      img.onload=()=>{ state.bgImage=img; document.getElementById("bgBtn").classList.add("has");
+        document.querySelector("#bgBtn .bg-ic").innerHTML=icon("check",18);
+        document.querySelector("#bgBtn .bg-txt").textContent="배경 적용됨 — 다시 올리려면 탭"; renderPreview(); };
+      img.src=ev.target.result;
+    };
+    rd.readAsDataURL(f);
+  };
+}
+init();
+</script>
+</body>
+</html>
